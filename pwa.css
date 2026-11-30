@@ -1,0 +1,9 @@
+.net{position:sticky;top:0;z-index:5;background:var(--amber);color:#111;font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:8px 14px;text-align:center}
+.who{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px}
+.tabs .tab{font-size:15px}
+#semak-out .card{margin-top:10px}
+.res{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.res b{display:block}.res small{color:var(--mute)}
+.qitem{display:flex;gap:10px;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.qitem button{margin-left:auto}
+@media(max-width:600px){header{flex-wrap:wrap}.who{flex-direction:row;align-items:center;width:100%;justify-content:space-between}.tabs{flex-wrap:wrap}.tabs .tab{flex:1 1 45%}}

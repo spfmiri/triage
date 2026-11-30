@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111417">
+<title>TRIAGE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="pwa.css">
+</head>
+<body>
+<div class="net hide" id="net">Luar talian · semakan produk dan rujukan masih boleh digunakan; analisis gambar akan dibuat bila kembali dalam talian.</div>
+<div class="wrap">
+<header><div class="mark" aria-hidden="true"></div><div style="flex:1"><h1>TRIAGE</h1><p class="sub">Tool for Regulatory Identification and Assessment of Goods at Entry · SPF Miri, CPF Sarawak</p></div>
+ <div class="who"><span id="who" class="hint"></span><div id="gsi"></div><button id="signout" class="btn sm hide">Log keluar</button></div></header>
+
+<section id="login" class="hide">
+ <div class="card" style="margin-top:20px"><h2 style="margin-top:0">Log masuk</h2><p>TRIAGE hanya untuk pegawai yang dibenarkan. Log masuk dengan akaun Google kerajaan anda.</p><div id="gsi2"></div><p class="hint" id="login-msg"></p></div>
+</section>
+
+<div id="app" class="hide">
+<div class="tabs" role="tablist">
+ <button class="tab" role="tab" data-v="v-nilai" aria-selected="true">Saringan</button>
+ <button class="tab" role="tab" data-v="v-semak" aria-selected="false">Semak produk</button>
+ <button class="tab" role="tab" data-v="v-ruj" aria-selected="false">Rujukan</button>
+ <button class="tab hide" role="tab" data-v="v-admin" aria-selected="false" id="tab-admin">Admin</button>
+</div>
+
+<section id="v-nilai">
+<div class="tiles">
+ <label class="tile" id="d-prod" for="f-prod"><span class="ti" data-ic="camera"></span><b>Produk</b><small>Semua sisi label</small><span class="cnt" id="c-prod"></span></label>
+ <label class="tile" id="d-parc" for="f-parc"><span class="ti" data-ic="package"></span><b>Parcel</b><small>Label penghantaran</small><span class="cnt" id="c-parc"></span></label>
+ <input type="file" id="f-prod" accept="image/*" capture="environment" multiple><input type="file" id="f-parc" accept="image/*" capture="environment" multiple>
+ <div class="thumbs" id="th-prod"></div><div class="thumbs" id="th-parc"></div>
+</div>
+<div class="seg" role="radiogroup" aria-label="Saluran">
+ <button type="button" role="radio" aria-checked="true" data-ch="Pos / kurier" data-ic="mail">Pos / kurier</button>
+ <button type="button" role="radio" aria-checked="false" data-ch="Bagasi penumpang" data-ic="plane">Bagasi</button>
+ <button type="button" role="radio" aria-checked="false" data-ch="Kargo" data-ic="cargo">Kargo</button>
+</div>
+<details class="more"><summary data-ic="plus">Catatan pegawai</summary><input type="text" id="nt" placeholder="Cth. 3 kotak, penerima kata untuk kegunaan sendiri"></details>
+<div class="data">
+ <div class="pill warn" id="pill-p"><span data-ic="box"></span><span><b>Produk pernah ditahan</b><span id="p-stat">Memuat…</span></span></div>
+ <div class="pill warn" id="pill-s"><span data-ic="flask"></span><span><b>Produk disampel</b><span id="s-stat">Memuat…</span></span></div>
+</div>
+<button class="primary" id="go" disabled data-ic="scan">Nilai parcel</button>
+<div id="load" class="load hide" aria-live="polite"><div class="scanbox"><img id="load-img" alt=""><i></i></div>
+ <ol><li id="s1">Menghantar gambar</li><li id="s2">Membaca label (Gemini)</li><li id="s3">Menyemak peraturan dan sejarah</li></ol></div>
+<div class="status" id="st" role="status"></div>
+<div id="queue"></div>
+<div id="out"></div>
+</section>
+
+<section id="v-semak" class="hide">
+<h2>Semak produk</h2>
+<p class="hint">Taip nama produk (berfungsi tanpa internet). Hasil dari produk pernah ditahan di Sarawak dan produk yang disampel.</p>
+<input type="text" class="search" id="q1" placeholder="Cth. Rovina astaxanthin, Bodrex, sildenafil…" autocomplete="off">
+<div id="semak-out"></div>
+</section>
+
+<section id="v-ruj" class="hide">
+<h2>Kriteria tahanan (GP K-GU-04/2, berkuat kuasa 1/1/2026)</h2>
+<div class="scroll"><table class="stack" id="tb-k"></table></div>
+<h2>Garis panduan FDI (DRGD Appendix 1)</h2>
+<div class="scroll"><table class="stack" id="tb-f"></table></div>
+<h3 style="margin-top:18px">Negative List FDI (Jadual I)</h3>
+<p class="hint" id="nl"></p>
+<h2>Prinsip daripada respon NPRA</h2>
+<div class="scroll"><table class="stack" id="tb-p"></table></div>
+<h2>Respon pengkelasan NPRA</h2>
+<input type="text" class="search" id="q" placeholder="Cari produk, ramuan, keputusan…">
+<div class="scroll"><table class="stack" id="tb-n"></table></div>
+</section>
+
+<section id="v-admin" class="hide">
+<h2>Kemas kini data</h2>
+<div class="adm">
+ <div><b>Produk pernah ditahan</b>
+  <p class="hint">CSV eDPF "Daftar Tahanan / Rampasan" (Pos/Kurier, Kargo), Persampelan.xlsx, atau TRIAGE_Database_Produk_Lengkap.csv. Rekod baharu ditambah; rekod sama (tarikh + produk) diabaikan. Nama/alamat pengimport tidak dihantar.</p>
+  <label class="btn sm" for="f-adm-prod" data-ic="box">Pilih fail</label><input type="file" id="f-adm-prod" accept=".csv,.xlsx" multiple>
+  <label class="chk"><input type="checkbox" id="rep-prod"> Ganti semua data produk</label></div>
+ <div><b>Produk disampel</b>
+  <p class="hint">Fail Daftar Sampel (.xlsx) atau TRIAGE_Database_Produk_Lengkap.csv. Dipadan ikut no. sampel; keputusan terkini menggantikan yang lama.</p>
+  <label class="btn sm" for="f-adm-samp" data-ic="flask">Pilih fail</label><input type="file" id="f-adm-samp" accept=".csv,.xlsx" multiple></div>
+ <p class="status" id="adm-st"></p>
+</div>
+</section>
+</div>
+
+<p class="note">TRIAGE memberi cadangan saringan awal. Keputusan tahanan dibuat oleh Pegawai Penguat kuasa Farmasi yang bertugas, dan pengkelasan rasmi produk kekal di bawah NPRA. Gambar dihantar ke Gemini untuk dianalisis dan tidak disimpan.</p>
+</div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="app.js"></script>
+</body>
+</html>
