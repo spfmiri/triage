@@ -9,7 +9,7 @@
  *
  * Script Properties yang diperlukan (Project Settings → Script Properties):
  *   GEMINI_API_KEY    : API key dari Google AI Studio
- *   GEMINI_MODEL      : (pilihan) nama model, contoh gemini-2.5-flash
+ *   GEMINI_MODEL      : (pilihan) nama model, contoh gemini-3.8-flash
  *   GOOGLE_CLIENT_ID  : OAuth Client ID (Web) untuk butang "Sign in with Google"
  *   ALLOWED_DOMAINS   : domain e-mel dibenarkan, dipisah koma, contoh moh.gov.my
  *   ALLOWED_EMAILS    : (pilihan) e-mel tambahan dibenarkan, dipisah koma
@@ -195,7 +195,7 @@ Jawab dengan JSON SAHAJA, tanpa teks lain, dalam Bahasa Melayu:
 function analyze_(req) {
   const key = prop_('GEMINI_API_KEY');
   if (!key) throw new Error('GEMINI_API_KEY belum ditetapkan dalam Script Properties.');
-  const model = prop_('GEMINI_MODEL') || 'gemini-2.5-flash';
+  const model = prop_('GEMINI_MODEL') || 'gemini-3.8-flash';
   const prod = (req.images && req.images.prod) || [], parc = (req.images && req.images.parc) || [];
   if (!prod.length && !parc.length) throw new Error('Tiada gambar.');
   if (prod.length + parc.length > 10) throw new Error('Maksimum 10 gambar.');
@@ -215,7 +215,7 @@ function analyze_(req) {
 
 /* ---------- Ujian (pilih dalam dropdown dan Run) ---------- */
 function testGemini() {
-  const key = prop_('GEMINI_API_KEY'), model = prop_('GEMINI_MODEL') || 'gemini-2.5-flash';
+  const key = prop_('GEMINI_API_KEY'), model = prop_('GEMINI_MODEL') || 'gemini-3.8-flash';
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
     method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
     payload: JSON.stringify({ contents: [{ parts: [{ text: 'Balas dengan perkataan OK sahaja.' }] }] })
