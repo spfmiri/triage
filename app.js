@@ -43,22 +43,25 @@ const ic=(n,c)=>'<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
 
 /* ---------- Log masuk ---------- */
-let TOKEN=null,TOKEN_EXP=0,USER=null;
-const tokenOk=()=>TOKEN&&Date.now()<TOKEN_EXP-60000;
+let TOKEN=null,TOKEN_EXP=0,USER=null,SESS=null,SESS_EXP=0;
 const parseJwt=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}};
+const parseSess=s=>{try{return JSON.parse(atob(s.split('.')[0].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}};
+const tokenOk=()=>(SESS&&Date.now()<SESS_EXP-60000)||(TOKEN&&Date.now()<TOKEN_EXP-60000);
+const setSess=s=>{SESS=s;SESS_EXP=(parseSess(s).x)||0;try{localStorage.setItem('sess',s)}catch{}};
+const clearSess=()=>{SESS=null;SESS_EXP=0;try{localStorage.removeItem('sess')}catch{}};
 const api=async(action,body={})=>{if(!tokenOk())throw new Error('Sesi tamat. Sila log masuk semula.');
- const r=await fetch(CFG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:TOKEN,...body})});
- const j=await r.json();if(!j.ok)throw new Error(j.error||'Ralat pelayan');return j};
-const onCredential=async resp=>{TOKEN=resp.credential;const p=parseJwt(TOKEN);TOKEN_EXP=(p.exp||0)*1000;
- try{sessionStorage.setItem('tok',TOKEN)}catch{}
- try{USER=await api('whoami');await idb.set('user',{email:USER.email,admin:USER.admin});startApp(true)}
+ const auth=SESS&&Date.now()<SESS_EXP-60000?{session:SESS}:{idToken:TOKEN};
+ const r=await fetch(CFG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...auth,...body})});
+ const j=await r.json();if(!j.ok){if(/Sesi (tidak sah|tamat)|tidak lagi dibenarkan/.test(j.error||'')){clearSess();showLogin()}throw new Error(j.error||'Ralat pelayan')}return j};
+const onCredential=async resp=>{TOKEN=resp.credential;const p=parseJwt(TOKEN);TOKEN_EXP=(p.exp||0)*1000;clearSess();
+ try{USER=await api('whoami');if(USER.session)setSess(USER.session);await idb.set('user',{email:USER.email,admin:USER.admin});startApp(true)}
  catch(e){TOKEN=null;$('#login-msg').textContent=e.message;showLogin()}};
 const showLogin=()=>{$('#login').classList.remove('hide');$('#app').classList.add('hide')};
 const initGsi=()=>{if(!window.google||!google.accounts){setTimeout(initGsi,300);return}
  google.accounts.id.initialize({client_id:CFG.GOOGLE_CLIENT_ID,callback:onCredential,auto_select:true,cancel_on_tap_outside:false});
  google.accounts.id.renderButton($('#gsi2'),{theme:'filled_black',size:'large',text:'signin_with',shape:'pill'});
- if(!tokenOk())google.accounts.id.prompt()};
-$('#signout').addEventListener('click',()=>{TOKEN=null;try{sessionStorage.removeItem('tok')}catch{};if(window.google)google.accounts.id.disableAutoSelect();location.reload()});
+ if(!tokenOk()&&!$('#login').classList.contains('hide'))google.accounts.id.prompt()};
+$('#signout').addEventListener('click',async()=>{TOKEN=null;clearSess();try{await idb.set('user',null)}catch{};if(window.google)google.accounts.id.disableAutoSelect();location.reload()});
 
 /* ---------- Data ---------- */
 let PR=[],SP=[],REF=null,DATAV='';
@@ -241,7 +244,7 @@ $('#f-adm-prod').addEventListener('change',e=>{const f=[...e.target.files];e.tar
 $('#f-adm-samp').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)adminUpload('sampel',f,false)});
 
 /* ---------- Boot ---------- */
-(async()=>{try{const t=sessionStorage.getItem('tok');if(t){const p=parseJwt(t);if(p.exp*1000>Date.now()+60000){TOKEN=t;TOKEN_EXP=p.exp*1000}}}catch{}
+(async()=>{try{const s=localStorage.getItem('sess');if(s&&(parseSess(s).x||0)>Date.now()+60000){SESS=s;SESS_EXP=parseSess(s).x}}catch{}
  const u=await idb.get('user');const c=await idb.get('data');
  if(tokenOk()){USER=u;startApp(true)}else if(!navigator.onLine&&u&&c){USER=u;startApp(false)}else showLogin();
  initGsi()})();

@@ -14,6 +14,8 @@
  *   ALLOWED_DOMAINS   : domain e-mel dibenarkan, dipisah koma, contoh moh.gov.my
  *   ALLOWED_EMAILS    : (pilihan) e-mel tambahan dibenarkan, dipisah koma
  *   ADMIN_EMAILS      : e-mel admin (boleh kemas kini data), dipisah koma
+ *   SESSION_DAYS      : (pilihan) tempoh sesi dalam hari, lalai 30
+ *   SESSION_SECRET    : dijana automatik; padam untuk log keluar semua peranti
  */
 
 const SHEETS = {
@@ -48,9 +50,9 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Permintaan tidak sah.' }); }
   try {
-    const user = auth_(req.idToken);
+    const user = req.session ? session_(req.session) : auth_(req.idToken);
     switch (req.action) {
-      case 'whoami':  return json_({ ok: true, email: user.email, admin: user.admin });
+      case 'whoami':  return json_({ ok: true, email: user.email, admin: user.admin, session: req.session || issueSession_(user.email) });
       case 'data':    return json_(getData_(req.version));
       case 'analyze': return json_(analyze_(req));
       case 'log':     return json_(writeLog_(user, req.entry));
@@ -91,6 +93,34 @@ function auth_(idToken) {
   const ttl = Math.max(60, Math.min(3000, Number(t.exp) - Math.floor(Date.now() / 1000) - 60));
   cache.put(key, JSON.stringify(user), ttl);
   return user;
+}
+
+/* ---------- Sesi panjang (supaya pegawai tidak perlu log masuk Google setiap jam) ----------
+ * Selepas log masuk Google sekali, backend memberi token sesi bertandatangan (HMAC) yang sah
+ * SESSION_DAYS hari (lalai 30). Untuk membatalkan semua sesi serta-merta: padam property
+ * SESSION_SECRET dalam Script Properties (rahsia baharu akan dijana automatik). */
+function secret_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty('SESSION_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('SESSION_SECRET', s); }
+  return s;
+}
+function sign_(data) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(data, secret_())).replace(/=+$/, '');
+}
+function issueSession_(email) {
+  const days = Number(prop_('SESSION_DAYS')) || 30;
+  const data = Utilities.base64EncodeWebSafe(JSON.stringify({ e: email, x: Date.now() + days * 864e5 })).replace(/=+$/, '');
+  return data + '.' + sign_(data);
+}
+function session_(tok) {
+  const parts = String(tok).split('.');
+  if (parts.length !== 2 || sign_(parts[0]) !== parts[1]) throw new Error('Sesi tidak sah. Sila log masuk semula.');
+  const pl = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0] + '==='.slice((parts[0].length + 3) % 4))).getDataAsString());
+  if (Date.now() > pl.x) throw new Error('Sesi tamat. Sila log masuk semula.');
+  const email = String(pl.e).toLowerCase(), domain = email.split('@')[1];
+  if (!(list_('ALLOWED_DOMAINS').includes(domain) || list_('ALLOWED_EMAILS').includes(email))) throw new Error('Akaun ' + email + ' tidak lagi dibenarkan.');
+  return { email: email, admin: list_('ADMIN_EMAILS').includes(email) };
 }
 
 /* ---------- Data ---------- */
