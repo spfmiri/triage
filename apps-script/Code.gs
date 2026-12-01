@@ -239,3 +239,16 @@ function listGeminiModels() {
   const ms = (JSON.parse(res.getContentText()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'));
   ms.forEach(m => Logger.log(m.name.replace('models/', '') + '  —  ' + (m.displayName || '')));
 }
+
+/* Uji beberapa model sekali gus dan lapor yang berfungsi (pilih dalam dropdown dan Run) */
+function testModels() {
+  const key = prop_('GEMINI_API_KEY');
+  ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-pro-latest'].forEach(m => {
+    const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
+      payload: JSON.stringify({ contents: [{ parts: [{ text: 'Balas OK sahaja.' }] }] })
+    });
+    const code = res.getResponseCode();
+    Logger.log((code === 200 ? '✅ ' : '❌ ') + m + '  →  ' + code + (code === 200 ? '' : '  ' + (JSON.parse(res.getContentText()).error || {}).status));
+  });
+}
