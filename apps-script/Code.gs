@@ -204,8 +204,11 @@ function analyze_(req) {
   const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   let res, code, txt;
-  for (let attempt = 0; attempt < 3; attempt++) {          // cuba semula bila Gemini sibuk (503) atau had kadar (429)
-    res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  const models = [model].concat(prop_('GEMINI_FALLBACK_MODEL') ? [prop_('GEMINI_FALLBACK_MODEL')] : []);
+  for (let attempt = 0; attempt < 3 * models.length; attempt++) {   // cuba semula bila Gemini sibuk (503) atau had kadar (429); tukar ke model sandaran jika ada
+    const m = models[Math.floor(attempt / 3)];
+    const u = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent';
+    res = UrlFetchApp.fetch(u, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
     code = res.getResponseCode(); txt = res.getContentText();
     if (code !== 503 && code !== 429) break;
     Utilities.sleep(2000 * (attempt + 1));
@@ -216,7 +219,7 @@ function analyze_(req) {
   const text = (((out.candidates || [])[0] || {}).content || {}).parts ? out.candidates[0].content.parts.map(p => p.text || '').join('') : '';
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0) throw new Error('Jawapan Gemini tidak dalam format JSON.');
-  return { ok: true, result: JSON.parse(text.slice(a, b + 1)), model: model };
+  return { ok: true, result: JSON.parse(text.slice(a, b + 1)) };
 }
 
 /* ---------- Ujian (pilih dalam dropdown dan Run) ---------- */
@@ -227,4 +230,12 @@ function testGemini() {
     payload: JSON.stringify({ contents: [{ parts: [{ text: 'Balas dengan perkataan OK sahaja.' }] }] })
   });
   Logger.log(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+}
+
+/* Senarai model Gemini yang boleh digunakan oleh API key ini (pilih dalam dropdown dan Run) */
+function listGeminiModels() {
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) { Logger.log(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300)); return; }
+  const ms = (JSON.parse(res.getContentText()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'));
+  ms.forEach(m => Logger.log(m.name.replace('models/', '') + '  —  ' + (m.displayName || '')));
 }
