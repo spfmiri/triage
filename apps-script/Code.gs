@@ -203,8 +203,14 @@ function analyze_(req) {
   prod.concat(parc).forEach(b64 => parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } }));
   const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-  const res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
-  const code = res.getResponseCode(), txt = res.getContentText();
+  let res, code, txt;
+  for (let attempt = 0; attempt < 3; attempt++) {          // cuba semula bila Gemini sibuk (503) atau had kadar (429)
+    res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+    code = res.getResponseCode(); txt = res.getContentText();
+    if (code !== 503 && code !== 429) break;
+    Utilities.sleep(2000 * (attempt + 1));
+  }
+  if (code === 503 || code === 429) throw new Error('Gemini sedang sibuk. Cuba lagi dalam seminit.');
   if (code !== 200) throw new Error('Gemini API ralat ' + code + ': ' + txt.slice(0, 300));
   const out = JSON.parse(txt);
   const text = (((out.candidates || [])[0] || {}).content || {}).parts ? out.candidates[0].content.parts.map(p => p.text || '').join('') : '';
