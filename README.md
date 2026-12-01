@@ -56,7 +56,8 @@ Semua data hanya dihantar selepas pegawai log masuk dengan akaun yang dibenarkan
 | Property | Nilai |
 |---|---|
 | `GEMINI_API_KEY` | key dari Langkah 2 |
-| `GEMINI_MODEL` | `gemini-3.8-flash` (atau model Gemini terkini yang menyokong imej) |
+| `GEMINI_MODEL` | `gemini-3.6-flash` |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash` (dipakai bila model utama sibuk; jalankan `testModels` untuk semak model yang berfungsi) |
 | `GOOGLE_CLIENT_ID` | Client ID dari Langkah 3 |
 | `ALLOWED_DOMAINS` | `moh.gov.my` |
 | `ALLOWED_EMAILS` | (pilihan) e-mel lain yang dibenarkan, dipisah koma |
